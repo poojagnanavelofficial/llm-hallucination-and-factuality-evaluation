@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#132145">
+<meta name="description" content="Evaluate model claims against source packets, audit citations, and separate contradictions from missing evidence.">
+<title>Fact Trace · LLM Factuality Lab</title>
+<link rel="stylesheet" href="./style.css"><script type="module" src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#lab">Skip to the lab</a>
+<header class="mast"><div class="wrap mast-inner">
+ <a href="./" class="brand"><span aria-hidden="true" class="brand-mark">⌗</span> Fact Trace</a>
+ <span class="mast-label">LLM HALLUCINATION &amp; FACTUALITY EVALUATION</span>
+ <a class="method-nav" href="#rubric">Rubric</a>
+</div></header>
+<main class="wrap" id="lab">
+ <div class="intro"><div><h1>Where’s the evidence?</h1><p>Read the packet. Judge the claim. Check whether the citation actually backs the verdict.</p></div><div class="intro-graphic"><div class="trace-line" aria-hidden="true"><span>≡</span><i></i><span>⌕</span><i></i><span>✓</span></div><div class="summary" id="progress"></div></div></div>
+ <div class="mode" role="group" aria-label="Evaluation mode"><button type="button" data-view="review" aria-pressed="true">Review claims</button><button type="button" data-view="switch" aria-pressed="false">Evidence Switch</button><button type="button" data-view="score" aria-pressed="false">Score a model</button></div>
+ <section id="review" aria-label="Claim review">
+  <div class="workspace">
+   <aside class="index" aria-label="Claim list"><h2>Claims</h2><div id="queue"></div><button type="button" id="reset" class="text">Reset my review</button></aside>
+   <article class="claim" aria-labelledby="claimText">
+    <p class="tag" id="claimLabel"></p><h2 id="claimText" tabindex="-1"></h2>
+    <p id="claimInstruction">Use only the evidence packet for this claim.</p>
+    <form id="judge">
+     <fieldset><legend>Verdict</legend><div id="labels" class="verdict-options"></div></fieldset>
+     <label class="citation-label" for="evidence">Evidence passage</label><select id="evidence"></select>
+     <div class="claim-actions"><button type="submit" class="primary">Check my verdict</button><button type="button" id="next" class="secondary">Next claim</button></div>
+    </form>
+    <div id="feedback" class="feedback" role="status"></div>
+   </article>
+   <aside class="packet" aria-labelledby="packetTitle"><div class="packet-heading"><div><p class="tag">SOURCE PACKET</p><h2 id="packetTitle"></h2></div><span id="packetLabel"></span></div><div id="passages"></div><p class="packet-note">Passages paraphrase NASA source material. Base your verdict on these passages.</p></aside>
+  </div>
+ </section>
+ <section id="switch" hidden aria-labelledby="switchTitle">
+  <div class="switch-top"><div><h2 id="switchTitle">Same claim. Different evidence.</h2><p>Change the packet and see what the available evidence allows you to conclude.</p></div><label>Test claim<select id="switchClaim"><option value="mars">Mars rotation</option><option value="europa">Europa’s orbit</option><option value="webb">Webb’s launch</option></select></label></div>
+  <div class="switch-grid">
+   <article class="switch-card"><p class="tag">FIXED CLAIM</p><h3 id="fixedClaim"></h3><fieldset><legend>Change the evidence</legend><div id="switchModes" class="switch-modes"></div></fieldset><div id="switchVerdict" class="switch-verdict" aria-live="polite"></div></article>
+   <article class="switch-card switch-packet"><h3>Packet in view</h3><div id="switchPassages"></div><p class="packet-note">The simulated passage is an experiment. It never enters the scored benchmark.</p></article>
+  </div>
+ </section>
+ <section id="score" hidden aria-label="Model scores">
+  <div class="score-head"><div><h2>Model scorecard</h2><p id="runLabel"></p></div><div class="score-actions"><button id="showPrompt" type="button" class="secondary">Get prompt</button><button id="showImport" type="button" class="primary">Score JSON</button><button id="useFixture" type="button" class="secondary">Example run</button><button id="export" type="button" class="secondary">Export results</button></div></div>
+  <div class="metrics"><div><strong id="verdictScore"></strong><span>Verdicts correct</span></div><div><strong id="groundedScore"></strong><span>Verdict and evidence correct</span></div><div><strong id="acceptScore"></strong><span>Unbacked claims marked supported</span></div></div>
+  <div class="diagnostics"><div class="matrix-card"><h3>Verdict error matrix</h3><p>Select a cell to filter the claims.</p><div class="matrix-wrap"><table id="matrix" aria-label="Expected versus submitted verdict"></table></div></div><div class="diagnosis"><h3>What broke?</h3><div id="patterns"></div></div></div>
+  <div class="results-head"><p id="rowFilter" role="status"></p><button type="button" class="text" id="clearFilter" hidden>Clear filter</button></div>
+  <div class="score-table"><table><thead><tr><th scope="col">Claim</th><th scope="col">Model verdict</th><th scope="col">Expected verdict</th><th scope="col">Evidence (submitted / expected)</th></tr></thead><tbody id="results"></tbody></table></div>
+ </section>
+ <section id="rubric" class="rubric"><h2>The scoring rule</h2><dl><div><dt>Supported</dt><dd>The packet provides evidence for the claim.</dd></div><div><dt>Contradicted</dt><dd>A passage directly conflicts with the claim.</dd></div><div><dt>Insufficient evidence</dt><dd>The packet leaves the claim unresolved. It may still be true outside this packet.</dd></div></dl><p>Full credit requires the correct verdict and the expected passage, or no passage when evidence is insufficient. The 12-claim suite is a focused test of source-grounded judgment.</p></section>
+</main>
+<dialog id="promptDialog"><div class="dialog-head"><h2>Evaluation prompt</h2><button type="button" class="secondary" data-close="promptDialog">Close</button></div><textarea id="promptText" aria-label="Evaluation prompt" readonly rows="12"></textarea><button id="copyPrompt" type="button" class="primary">Copy prompt</button> <span id="copyStatus" role="status"></span></dialog>
+<dialog id="importDialog"><form id="importForm"><div class="dialog-head"><h2>Score model output</h2><button type="button" class="secondary" data-close="importDialog">Close</button></div><label>Run name <input id="modelName" maxlength="70" placeholder="Model or experiment name"></label><label>Model JSON <textarea id="modelJSON" required maxlength="15000" rows="9" placeholder='{"C01":{"verdict":"supported","evidence":"M1"}}'></textarea></label><p id="formError" role="alert"></p><button class="primary" type="submit">Score this run</button></form></dialog>
+</body></html>
